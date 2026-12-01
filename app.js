@@ -195,11 +195,12 @@
     </section>`;
   }
 
-    function hydrateVideo(index) {
+      function hydrateVideo(index) {
     const r = feed.querySelector(`.reel[data-index="${index}"]`);
     const v = r?.querySelector("video");
-    if (v && !v.src && v.dataset.src) {
+    if (v && !v.getAttribute("src") && v.dataset.src) {
       v.src = v.dataset.src;
+      v.load();
     }
   }
 
@@ -214,9 +215,12 @@
     if (force || v.paused) v.play().then(() => r.classList.remove("paused")).catch(() => r.classList.add("paused"));
   }
 
-    function toggle(r) {
+  function toggle(r) {
     const v = r.querySelector("video");
-    if (!v.src && v.dataset.src) v.src = v.dataset.src;
+    if (!v.getAttribute("src") && v.dataset.src) {
+      v.src = v.dataset.src;
+      v.load();
+    }
     if (v.paused) {
       pauseAll(r); v.muted = !soundOn;
       v.play().then(() => r.classList.remove("paused")).catch(() => {});
@@ -224,6 +228,7 @@
       v.pause(); r.classList.add("paused");
     }
   }
+
 
   
   function appendNewCards() {
@@ -304,24 +309,6 @@
     });
   }
 
-  function activate(i, force = false) {
-    const r = feed.querySelector(`.reel[data-index="${i}"]`);
-    if (!r) return;
-    pauseAll(r);
-    const v = r.querySelector("video");
-    v.muted = !soundOn;
-    if (force || v.paused) v.play().then(() => r.classList.remove("paused")).catch(() => r.classList.add("paused"));
-  }
-
-  function toggle(r) {
-    const v = r.querySelector("video");
-    if (v.paused) {
-      pauseAll(r); v.muted = !soundOn;
-      v.play().then(() => r.classList.remove("paused")).catch(() => {});
-    } else {
-      v.pause(); r.classList.add("paused");
-    }
-  }
   async function loadMore(reset = false) {
     if (loading) return;
     loading = true;
