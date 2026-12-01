@@ -1,6 +1,6 @@
 (() => {
   const SOURCE_HOST   = ["tik", "tok.com"].join("");
-  const PROXY_BASE    = "https://workers.dev";
+  const PROXY_BASE    = "https://a-proxy.xushan321321.workers.dev";
   const SOURCE_ORIGIN = `https://www.${SOURCE_HOST}`;
   const FILLER_TERMS  = ["fyp","viral","funny","meme","storytime","gaming","edit","music","animals","food"];
 
