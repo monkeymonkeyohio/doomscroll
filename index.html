@@ -40,8 +40,15 @@
   </aside>
 
   <main class="feed-shell">
-    <div class="topbar">
-      <span class="topbar-title">For You</span>
+        <div class="topbar">
+      <span class="topbar-title" id="feedTitle">For You</span>
+      <form class="search-form" id="searchForm">
+        <input type="search" id="searchInput" placeholder="Search TikTok..." autocomplete="off">
+        <button type="button" id="clearSearch" title="Back to For You" hidden>×</button>
+        <button type="submit" aria-label="Search">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        </button>
+      </form>
       <i class="api-dot" id="apiDot"></i>
     </div>
     <div class="feed" id="feed"></div>
