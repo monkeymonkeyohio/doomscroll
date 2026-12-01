@@ -150,17 +150,18 @@
     }[name];
   }
 
-  function avatarHTML(v) {
+    function avatarHTML(v) {
+    const initials = esc(v.username.slice(0,2).toUpperCase());
     return v.avatar
-      ? `<img class="avatar" loading="lazy" src="${esc(v.avatar)}" alt="">`
-      : `<div class="avatar-fallback">${esc(v.username.slice(0,2).toUpperCase())}</div>`;
+      ? `<img class="avatar" loading="lazy" src="${esc(v.avatar)}" alt="" onerror="this.outerHTML='<div class=avatar-fallback>${initials}</div>'">`
+      : `<div class="avatar-fallback">${initials}</div>`;
   }
 
   function reelMarkup(v, i) {
     return `<section class="reel paused" data-index="${i}" data-id="${esc(v.id)}">
       <div class="video-wrap">
         <div class="cover-blur" style="background-image:url('${esc(v.cover)}')"></div>
-        <video playsinline loop preload="${i === 0 ? "auto" : "none"}" poster="${esc(v.cover)}" src="${esc(v.play)}"></video>
+        <video playsinline loop preload="metadata" poster="${esc(v.cover)}" data-src="${esc(v.play)}"></video>
         <div class="shade"></div>
         <div class="tap"></div>
         <div class="play-indicator">${icon("play")}</div>
@@ -194,6 +195,37 @@
     </section>`;
   }
 
+    function hydrateVideo(index) {
+    const r = feed.querySelector(`.reel[data-index="${index}"]`);
+    const v = r?.querySelector("video");
+    if (v && !v.src && v.dataset.src) {
+      v.src = v.dataset.src;
+    }
+  }
+
+  function activate(i, force = false) {
+    const r = feed.querySelector(`.reel[data-index="${i}"]`);
+    if (!r) return;
+    hydrateVideo(i);
+    hydrateVideo(i + 1);
+    pauseAll(r);
+    const v = r.querySelector("video");
+    v.muted = !soundOn;
+    if (force || v.paused) v.play().then(() => r.classList.remove("paused")).catch(() => r.classList.add("paused"));
+  }
+
+    function toggle(r) {
+    const v = r.querySelector("video");
+    if (!v.src && v.dataset.src) v.src = v.dataset.src;
+    if (v.paused) {
+      pauseAll(r); v.muted = !soundOn;
+      v.play().then(() => r.classList.remove("paused")).catch(() => {});
+    } else {
+      v.pause(); r.classList.add("paused");
+    }
+  }
+
+  
   function appendNewCards() {
     const frag = document.createDocumentFragment();
     while (renderedCount < videos.length) {
