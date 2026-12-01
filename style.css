@@ -135,6 +135,61 @@ svg { display: block; }
 .api-dot.ok  { background: #3ecf8e; }
 .api-dot.bad { background: var(--red); }
 
+/* ── SEARCH BAR ── */
+.search-form {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  background: rgba(15, 15, 15, .85);
+  border: 1px solid var(--border-mid);
+  border-radius: 999px;
+  padding: 4px 10px;
+  gap: 6px;
+  width: min(240px, 52vw);
+  backdrop-filter: blur(8px);
+  transition: border-color .15s;
+}
+.search-form:focus-within {
+  border-color: var(--muted);
+}
+.search-form input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+}
+.search-form input::placeholder {
+  color: var(--muted);
+}
+.search-form input::-webkit-search-cancel-button {
+  display: none;
+}
+.search-form button {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 2px;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  line-height: 1;
+}
+.search-form button:hover {
+  color: var(--text);
+}
+.search-form svg {
+  width: 14px;
+  height: 14px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+}
+
 /* ── FEED ── */
 .feed {
   height: 100%;
