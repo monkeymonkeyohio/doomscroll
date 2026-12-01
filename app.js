@@ -1,16 +1,24 @@
 (() => {
-  const SERVICE_HOST = ["tik", "wm.com"].join("");
-  const SOURCE_HOST  = ["tik", "tok.com"].join("");
-  const PROXY_BASE     = "https://a-proxy.xushan321321.workers.dev";
-
-  let useProxy = localStorage.getItem("platypus-proxy") === "1";
+  const SOURCE_HOST   = ["tik", "tok.com"].join("");
+  const PROXY_BASE    = "https://workers.dev";
+  const SOURCE_ORIGIN = `https://www.${SOURCE_HOST}`;
+  const FILLER_TERMS  = ["fyp","viral","funny","meme","storytime","gaming","edit","music","animals","food"];
 
   function apiBaseList() {
-    return ["https://www.tikwm.com/api"]
+    return [PROXY_BASE];
   }
-  const SERVICE_ORIGIN = `https://www.${SERVICE_HOST}`;
-  const SOURCE_ORIGIN  = `https://www.${SOURCE_HOST}`;
-  const FILLER_TERMS = ["fyp","viral","funny","meme","storytime","gaming","edit","music","animals","food"];
+
+  function toProxyUrl(raw) {
+    if (!raw) return "";
+    const str = String(raw).trim();
+    if (str.startsWith(PROXY_BASE + "/proxy")) return str;
+    try {
+      const full = new URL(str, "https://tikwm.com").href;
+      return `${PROXY_BASE}/proxy?url=${encodeURIComponent(full)}`;
+    } catch {
+      return str;
+    }
+  }
 
   const feed           = document.getElementById("feed");
   const apiDot         = document.getElementById("apiDot");
@@ -22,6 +30,10 @@
   const profileDrawer  = document.getElementById("profileDrawer");
   const profileContent = document.getElementById("profileContent");
   const profileTitle   = document.getElementById("profileTitle");
+  const feedTitle      = document.getElementById("feedTitle");
+  const searchForm     = document.getElementById("searchForm");
+  const searchInput    = document.getElementById("searchInput");
+  const clearSearch    = document.getElementById("clearSearch");
 
   let videos   = [];
   let ids      = new Set();
@@ -38,12 +50,6 @@
   let currentProfileUsername  = "";
   let searchQuery  = "";
   let searchCursor = 0;
-
-  const feedTitle   = document.getElementById("feedTitle");
-  const searchForm  = document.getElementById("searchForm");
-  const searchInput = document.getElementById("searchInput");
-  const clearSearch = document.getElementById("clearSearch");
-
 
   const fmt = n => {
     n = Number(n || 0);
@@ -91,8 +97,9 @@
           method: "GET", mode: "cors", cache: "no-store",
           headers: { "Accept": "application/json,text/plain,*/*" }
         });
-        if (!r.ok) throw new Error("HTTP " + r.status);
-        const data = validApiJson(await r.json());
+        const json = await r.json().catch(() => null);
+        if (!r.ok) throw new Error(json?.msg || "HTTP " + r.status);
+        const data = validApiJson(json);
         apiDot.className = "api-dot ok";
         return data;
       } catch (e) { lastErr = e; }
@@ -100,16 +107,12 @@
     apiDot.className = "api-dot bad";
     throw lastErr || new Error("Feed unavailable");
   }
-
   function normalize(v) {
     const a = v.author || {}, m = v.music_info || v.music || {};
     const id = String(v.video_id || v.id || "");
-    let play   = v.hdplay || v.play || v.wmplay || v.download_addr || "";
-    let cover  = v.cover  || v.origin_cover || v.ai_dynamic_cover || "";
-    let avatar = a.avatar || a.avatarThumb  || a.avatar_thumb || "";
-    try { if (play)   play   = new URL(play,   PROXY_BASE).href; } catch {}
-    try { if (cover)  cover  = new URL(cover,  PROXY_BASE).href; } catch {}
-    try { if (avatar) avatar = new URL(avatar, PROXY_BASE).href; } catch {}
+    const play   = toProxyUrl(v.hdplay || v.play || v.wmplay || v.download_addr || "");
+    const cover  = toProxyUrl(v.cover  || v.origin_cover || v.ai_dynamic_cover || "");
+    const avatar = toProxyUrl(a.avatar || a.avatarThumb  || a.avatar_thumb || "");
     return {
       id, play, cover,
       title:        v.title || v.desc || "PlatypusScroll video",
@@ -287,8 +290,7 @@
       v.pause(); r.classList.add("paused");
     }
   }
-
-    async function loadMore(reset = false) {
+  async function loadMore(reset = false) {
     if (loading) return;
     loading = true;
     if (reset) {
@@ -311,9 +313,8 @@
         const data = await api("/feed/list", { region: regionSelect.value, count: 20 });
         added += addItems(Array.isArray(data) ? data : (data?.videos || []));
         if (added < 5) {
-          const endpoint = "/feed/" + ["se","arch"].join("");
           const term = FILLER_TERMS[batches % FILLER_TERMS.length];
-          const extra = await api(endpoint, { keywords: term, count: 20, cursor: (batches * 20), web: 1 });
+          const extra = await api("/feed/search", { keywords: term, count: 20, cursor: (batches * 20), web: 1 });
           added += addItems(extra?.videos || []);
         }
       }
@@ -349,8 +350,7 @@
         ? cs.map(c => {
             const u = c.user || {};
             const username = u.unique_id || u.uniqueId || u.nickname || "user";
-            let avatar = u.avatar || u.avatar_thumb || u.avatarThumb || "";
-            try { if (avatar) avatar = new URL(avatar, SERVICE_ORIGIN).href; } catch {}
+            const avatar = toProxyUrl(u.avatar || u.avatar_thumb || u.avatarThumb || "");
             const av = avatar
               ? `<img src="${esc(avatar)}" alt="">`
               : `<div class="cavi">${esc(username.slice(0,2).toUpperCase())}</div>`;
@@ -381,8 +381,7 @@
 
   function profileAvatarURL(user) {
     const raw = user?.avatarLarger || user?.avatarMedium || user?.avatarThumb || user?.avatar || "";
-    if (!raw) return "";
-    try { return new URL(raw, SERVICE_ORIGIN).href; } catch { return raw; }
+    return toProxyUrl(raw);
   }
 
   function closeProfile() {
@@ -394,7 +393,6 @@
       backdrop.classList.remove("open");
     }
   }
-
   async function openProfile(username, fromComments = false) {
     username = String(username || "").replace(/^@/, "").trim();
     if (!username) return;
@@ -439,7 +437,7 @@
 
     profileContent.innerHTML = `
       <div class="profile-hero">
-        <div class="profile-identity">
+        
           ${avHTML}
           <div class="profile-names">
             <h2>${esc(nickname)}${verified ? '<span class="verified">✓</span>' : ""}</h2>
@@ -492,8 +490,7 @@
     toast(soundOn ? "Sound on" : "Sound off");
   }
 
-  // ── BINDINGS ──
-    document.getElementById("homeBtn").onclick =
+  document.getElementById("homeBtn").onclick =
   document.getElementById("mHome").onclick   = () => {
     if (searchQuery) runSearch("");
     else feed.scrollTo({ top: 0, behavior: "smooth" });
@@ -524,7 +521,7 @@
     backdrop.classList.remove("open");
   };
 
-      window.addEventListener("keydown", e => {
+  window.addEventListener("keydown", e => {
     if (drawer.classList.contains("open") || profileDrawer.classList.contains("open")) return;
     if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
     if (["ArrowDown","PageDown","ArrowUp","PageUp"].includes(e.key)) {
@@ -543,7 +540,7 @@
     }
   });
 
-    function runSearch(q) {
+  function runSearch(q) {
     searchQuery = q.trim();
     searchInput.value = searchQuery;
     clearSearch.hidden = !searchQuery;
@@ -558,24 +555,6 @@
   });
 
   clearSearch.addEventListener("click", () => runSearch(""));
-
-
-  // ── PROXY TOGGLE ──
-  function syncProxyBtn() {
-    const btn = document.getElementById("proxyToggle");
-    if (!btn) return;
-    btn.textContent = useProxy ? "Disable proxy" : "Enable proxy";
-    btn.className   = useProxy ? "btn btn-primary" : "btn btn-ghost";
-    btn.style.width = "100%";
-  }
-  syncProxyBtn();
-  document.getElementById("proxyToggle")?.addEventListener("click", () => {
-    useProxy = !useProxy;
-    localStorage.setItem("platypus-proxy", useProxy ? "1" : "0");
-    syncProxyBtn();
-    toast(useProxy ? "Proxy enabled" : "Proxy disabled");
-    loadMore(true);
-  });
 
   guessRegion();
   setupObserver();
