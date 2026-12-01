@@ -524,7 +524,6 @@
     backdrop.classList.remove("open");
   };
 
-  window.addEventListener("keydown", e => {
       window.addEventListener("keydown", e => {
     if (drawer.classList.contains("open") || profileDrawer.classList.contains("open")) return;
     if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
