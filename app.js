@@ -99,9 +99,9 @@
     let play   = v.hdplay || v.play || v.wmplay || v.download_addr || "";
     let cover  = v.cover  || v.origin_cover || v.ai_dynamic_cover || "";
     let avatar = a.avatar || a.avatarThumb  || a.avatar_thumb || "";
-    try { if (play)   play   = new URL(play,   SERVICE_ORIGIN).href; } catch {}
-    try { if (cover)  cover  = new URL(cover,  SERVICE_ORIGIN).href; } catch {}
-    try { if (avatar) avatar = new URL(avatar, SERVICE_ORIGIN).href; } catch {}
+    try { if (play)   play   = new URL(play,   PROXY_BASE).href; } catch {}
+    try { if (cover)  cover  = new URL(cover,  PROXY_BASE).href; } catch {}
+    try { if (avatar) avatar = new URL(avatar, PROXY_BASE).href; } catch {}
     return {
       id, play, cover,
       title:        v.title || v.desc || "PlatypusScroll video",
@@ -149,7 +149,7 @@
     return `<section class="reel paused" data-index="${i}" data-id="${esc(v.id)}">
       <div class="video-wrap">
         <div class="cover-blur" style="background-image:url('${esc(v.cover)}')"></div>
-        <video playsinline loop preload="metadata" poster="${esc(v.cover)}" src="${esc(v.play)}"></video>
+        <video playsinline loop preload="${i === 0 ? "auto" : "none"}" poster="${esc(v.cover)}" src="${esc(v.play)}"></video>
         <div class="shade"></div>
         <div class="tap"></div>
         <div class="play-indicator">${icon("play")}</div>
