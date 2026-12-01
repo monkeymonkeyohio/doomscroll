@@ -14,14 +14,15 @@
 ## Project
 
 ```text
-platypus/doomscoll
+monkeymonkeyohio/doomscoll
 ```
 
 ## Status
 🟢 ACTIVE 🟢
 
-[Live Site](https://platypuscodes.github.io/doomscroll/)
+[Live Site](https://monkeymonkeyohio.github.io/doomscroll/)
 
 ---
 
 Made by the Platypus team.
+(Modified By Me to actually proxy the feed since tikwm calls from tiktok's cdn which is blocked)
