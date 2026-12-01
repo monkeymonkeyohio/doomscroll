@@ -36,6 +36,14 @@
   let saved = new Set(JSON.parse(localStorage.getItem("platypus-saved") || "[]"));
   let profileReturnToComments = false;
   let currentProfileUsername  = "";
+  let searchQuery  = "";
+  let searchCursor = 0;
+
+  const feedTitle   = document.getElementById("feedTitle");
+  const searchForm  = document.getElementById("searchForm");
+  const searchInput = document.getElementById("searchInput");
+  const clearSearch = document.getElementById("clearSearch");
+
 
   const fmt = n => {
     n = Number(n || 0);
@@ -280,28 +288,39 @@
     }
   }
 
-  async function loadMore(reset = false) {
+    async function loadMore(reset = false) {
     if (loading) return;
     loading = true;
     if (reset) {
       pauseAll();
-      videos = []; ids.clear(); activeIndex = 0; renderedCount = 0; batches = 0;
+      videos = []; ids.clear(); activeIndex = 0; renderedCount = 0; batches = 0; searchCursor = 0;
       feed.innerHTML = `<div class="loader-reel" id="initialLoader"><div><div class="spinner"></div><p style="color:#555;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase">Loading</p></div></div>`;
     }
     try {
       let added = 0;
-      const data = await api("/feed/list", { region: regionSelect.value, count: 20 });
-      added += addItems(Array.isArray(data) ? data : (data?.videos || []));
-      if (added < 5) {
-        const endpoint = "/feed/" + ["se","arch"].join("");
-        const term = FILLER_TERMS[batches % FILLER_TERMS.length];
-        const extra = await api(endpoint, { keywords: term, count: 20, cursor: (batches * 20), web: 1 });
-        added += addItems(extra?.videos || []);
+      if (searchQuery) {
+        const data = await api("/feed/search", {
+          keywords: searchQuery,
+          count: 20,
+          cursor: searchCursor,
+          web: 1
+        });
+        added += addItems(data?.videos || []);
+        searchCursor = Number(data?.cursor ?? (batches + 1) * 20);
+      } else {
+        const data = await api("/feed/list", { region: regionSelect.value, count: 20 });
+        added += addItems(Array.isArray(data) ? data : (data?.videos || []));
+        if (added < 5) {
+          const endpoint = "/feed/" + ["se","arch"].join("");
+          const term = FILLER_TERMS[batches % FILLER_TERMS.length];
+          const extra = await api(endpoint, { keywords: term, count: 20, cursor: (batches * 20), web: 1 });
+          added += addItems(extra?.videos || []);
+        }
       }
       batches++;
       document.getElementById("initialLoader")?.remove();
       appendNewCards();
-      if (!videos.length) throw new Error("No playable videos returned");
+      if (!videos.length) throw new Error(searchQuery ? `No results for "${searchQuery}"` : "No playable videos returned");
       if (reset) setTimeout(() => activate(0, true), 120);
     } catch (e) {
       console.error(e);
@@ -474,8 +493,11 @@
   }
 
   // ── BINDINGS ──
-  document.getElementById("homeBtn").onclick    =
-  document.getElementById("mHome").onclick      = () => feed.scrollTo({ top: 0, behavior: "smooth" });
+    document.getElementById("homeBtn").onclick =
+  document.getElementById("mHome").onclick   = () => {
+    if (searchQuery) runSearch("");
+    else feed.scrollTo({ top: 0, behavior: "smooth" });
+  };
   document.getElementById("refreshBtn").onclick =
   document.getElementById("mRefresh").onclick   = () => loadMore(true);
   document.getElementById("soundBtn").onclick   =
@@ -503,7 +525,9 @@
   };
 
   window.addEventListener("keydown", e => {
+      window.addEventListener("keydown", e => {
     if (drawer.classList.contains("open") || profileDrawer.classList.contains("open")) return;
+    if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
     if (["ArrowDown","PageDown","ArrowUp","PageUp"].includes(e.key)) {
       e.preventDefault();
       const cards = [...feed.querySelectorAll(".reel")];
@@ -519,6 +543,22 @@
       if (r) { e.preventDefault(); toggle(r); }
     }
   });
+
+    function runSearch(q) {
+    searchQuery = q.trim();
+    searchInput.value = searchQuery;
+    clearSearch.hidden = !searchQuery;
+    feedTitle.textContent = searchQuery ? "Search" : "For You";
+    loadMore(true);
+  }
+
+  searchForm.addEventListener("submit", e => {
+    e.preventDefault();
+    searchInput.blur();
+    runSearch(searchInput.value);
+  });
+
+  clearSearch.addEventListener("click", () => runSearch(""));
 
 
   // ── PROXY TOGGLE ──
