@@ -26,4 +26,4 @@ monkeymonkeyohio/doomscoll
 
 Made by the Platypus team.
 
->(Modified By Me to actually proxy the feed since tikwm calls from tiktok's cdn which is blocked)
+>Modified By Me to actually proxy the feed since tikwm calls from tiktok's cdn which is blocked
