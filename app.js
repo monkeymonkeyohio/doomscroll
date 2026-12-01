@@ -6,7 +6,7 @@
   let useProxy = localStorage.getItem("platypus-proxy") === "1";
 
   function apiBaseList() {
-    return ["https://tikwm.com"]
+    return ["https://www.tikwm.com/api"]
   }
   const SERVICE_ORIGIN = `https://www.${SERVICE_HOST}`;
   const SOURCE_ORIGIN  = `https://www.${SOURCE_HOST}`;
